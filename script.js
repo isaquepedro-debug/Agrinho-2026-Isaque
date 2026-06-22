@@ -1,51 +1,90 @@
-document.addEventListener('DOMContentLoaded', function() {
-    
-    const quizForm = document.getElementById('quiz-form');
-    const divResultado = document.getElementById('resultado-quiz');
+// ==========================================================================
+// 1. ROLAGEM SUAVE (SMOOTH SCROLL)
+// ==========================================================================
+const menuLinks = document.querySelectorAll('nav a');
 
-    quizForm.addEventListener('submit', function(evento) {
-        evento.preventDefault();
-
-        let pontuacao = 0;
-
-        // Respostas corretas agora incluem a Q3
-        const respostaCertaQ1 = 'b';
-        const respostaCertaQ2 = 'c';
-        const respostaCertaQ3 = 'a'; // Resposta da nova pergunta
-
-        // Captura o que o usuário marcou
-        const q1Selecionada = document.querySelector('input[name="q1"]:checked');
-        const q2Selecionada = document.querySelector('input[name="q2"]:checked');
-        const q3Selecionada = document.querySelector('input[name="q3"]:checked');
-
-        // Verifica se todas as 3 foram respondidas
-        if (!q1Selecionada || !q2Selecionada || !q3Selecionada) {
-            alert("Por favor, responda todas as perguntas antes de ver o resultado!");
-            return;
-        }
-
-        // Soma os pontos
-        if (q1Selecionada.value === respostaCertaQ1) pontuacao++;
-        if (q2Selecionada.value === respostaCertaQ2) pontuacao++;
-        if (q3Selecionada.value === respostaCertaQ3) pontuacao++;
-
-        let mensagem = "";
-        divResultado.classList.remove('acerto-total', 'acerto-parcial', 'erro-total');
-
-        // Nova lógica de notas (máximo agora é 3)
-        if (pontuacao === 3) {
-            mensagem = "Parabéns! Você acertou tudo (3/3). Você é um especialista em Agro 4.0!";
-            divResultado.classList.add('acerto-total');
-        } else if (pontuacao === 2 || pontuacao === 1) {
-            mensagem = `Foi quase! Você acertou ${pontuacao} de 3. Revise o conteúdo e tente novamente.`;
-            divResultado.classList.add('acerto-parcial');
-        } else {
-            mensagem = "Você não acertou nenhuma (0/3). Não desanime, leia as dicas acima e tente novamente!";
-            divResultado.classList.add('erro-total');
-        }
-
-        divResultado.innerText = mensagem;
-        divResultado.classList.remove('resultado-oculto');
-        divResultado.classList.add('resultado-visivel');
+menuLinks.forEach(link => {
+    link.addEventListener('click', function (e) {
+        e.preventDefault(); // Impede o salto brusco padrão do HTML
+        const targetId = this.getAttribute('href'); // Pega o ID (ex: #drones)
+        const targetSection = document.querySelector(targetId);
+        
+        // Faz a rolagem suave até a seção
+        targetSection.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
     });
 });
+
+// ==========================================================================
+// 2. EFEITO DE SURGIMENTO (FADE-IN) AO ROLAR A PÁGINA
+// ==========================================================================
+const sections = document.querySelectorAll('section');
+
+// Cria um "observador" para saber quando a seção aparece na tela
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visivel'); // Adiciona a classe que faz aparecer
+        }
+    });
+}, {
+    threshold: 0.15 // Ativa quando 15% da seção está visível na tela
+});
+
+sections.forEach(section => {
+    section.classList.add('oculta'); // Oculta todas as seções no início
+    observer.observe(section); // Começa a observar
+});
+
+// ==========================================================================
+// 3. SIMULADOR DE PAINEL IoT (INTERATIVIDADE)
+// ==========================================================================
+const iotSection = document.getElementById('iot');
+
+if(iotSection) {
+    // Cria o HTML do painel interativo
+    const painelHTML = `
+        <div class="painel-iot">
+            <h3>📡 Painel IoT ao Vivo (Simulação)</h3>
+            <p>Nível de Umidade do Solo: <strong id="umidade-valor">45%</strong></p>
+            <p>Status da Irrigação: <strong id="irrigacao-status" style="color: #d35400;">Desligada</strong></p>
+            <button id="btn-irrigar" class="btn-aero">Acionar Irrigação Inteligente</button>
+        </div>
+    `;
+    
+    // Insere o painel dentro da seção IoT
+    iotSection.insertAdjacentHTML('beforeend', painelHTML);
+
+    // Lógica de funcionamento do botão
+    const btnIrrigar = document.getElementById('btn-irrigar');
+    const umidadeValor = document.getElementById('umidade-valor');
+    const irrigacaoStatus = document.getElementById('irrigacao-status');
+
+    btnIrrigar.addEventListener('click', () => {
+        // Muda o status visual assim que clica
+        irrigacaoStatus.textContent = "Ligada";
+        irrigacaoStatus.style.color = "#008f39";
+        btnIrrigar.textContent = "Irrigando e monitorando...";
+        btnIrrigar.disabled = true; // Desativa o botão para não clicarem duas vezes
+        btnIrrigar.style.cursor = "not-allowed";
+
+        let umidade = 45;
+        
+        // Cria um intervalo que roda a cada 400 milissegundos
+        const intervalo = setInterval(() => {
+            umidade += 5; // Aumenta a umidade de 5 em 5
+            umidadeValor.textContent = umidade + "%";
+
+            // Quando chegar na umidade ideal (80%), para a irrigação
+            if(umidade >= 80) {
+                clearInterval(intervalo);
+                irrigacaoStatus.textContent = "Desligada (Solo Hidratado!)";
+                irrigacaoStatus.style.color = "#0078D7";
+                btnIrrigar.textContent = "Umidade Ideal Atingida";
+                umidadeValor.style.color = "#008f39";
+            }
+        }, 400); 
+    });
+}
